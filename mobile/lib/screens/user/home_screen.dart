@@ -532,13 +532,14 @@ class ArticleCard extends StatelessWidget {
             SizedBox(
               height: imageHeight,
               width: double.infinity,
-              child: url != null
-                  ? NetImage(url)
-                  : Image.asset(
-                      Img.article(herb.strOrNull('slug'), index),
-                      fit: BoxFit.cover,
-                      excludeFromSemantics: true,
-                    ),
+              child: NetImage(
+                url,
+                fallback: Image.asset(
+                  Img.article(herb.strOrNull('slug'), index),
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),

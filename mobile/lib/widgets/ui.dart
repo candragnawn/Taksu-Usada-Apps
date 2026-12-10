@@ -567,7 +567,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final box = (double t) => Container(
+    Widget box(double t) => Container(
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(

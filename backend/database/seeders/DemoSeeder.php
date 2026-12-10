@@ -73,26 +73,40 @@ class DemoSeeder extends Seeder
             $profile = $profiles[$p['umkm_index']];
             $image = $p['image'] ?? null;
             $path = null;
-            if ($image && is_file(database_path('data/images/'.$image))) {
+            $sourceImage = $image ? database_path('seeders/assets/'.$image) : null;
+            if ($sourceImage && is_file($sourceImage)) {
                 $path = 'products/demo-'.$image;
-                Storage::disk('public')->put($path, file_get_contents(database_path('data/images/'.$image)));
+                if (! Storage::disk('public')->exists($path)) {
+                    Storage::disk('public')->put($path, file_get_contents($sourceImage));
+                }
             }
 
             $data = $p;
             unset($data['umkm_index'], $data['category'], $data['image']);
+
+            $existing = Product::where('umkm_profile_id', $profile->id)
+                ->where('name', $p['name'])
+                ->first();
 
             $product = Product::updateOrCreate(
                 ['umkm_profile_id' => $profile->id, 'name' => $p['name']],
                 $data + [
                     'category_id' => $categories[$p['category']] ?? null,
                     'images' => $path ? [$path] : [],
-                    'status' => 'pending_review',
+                    'status' => $existing?->status ?? 'pending_review',
                 ]
             );
 
-            $verification = $verifier->verifyProduct($product, 'submission', $admin);
-            if ($verification->verdict === 'terverifikasi') {
-                $product->update(['status' => 'published', 'published_at' => now()]);
+            if (! $product->latest_verification_id) {
+                $verification = $verifier->verifyProduct($product, 'submission', $admin);
+                if ($verification->verdict === 'terverifikasi') {
+                    $product->update(['status' => 'published', 'published_at' => now()]);
+                }
+            } elseif ($product->status === 'pending_review' && $product->verdict === 'terverifikasi') {
+                $product->update([
+                    'status' => 'published',
+                    'published_at' => $product->published_at ?? now(),
+                ]);
             }
         }
     }

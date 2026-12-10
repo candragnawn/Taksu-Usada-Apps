@@ -81,9 +81,27 @@ Admin (`/admin`): dasbor (North Star = Cek Dulu per bulan), `reverify-all`, veri
 
 Perintah: `php artisan taksu:reverify` — terapkan basis pengetahuan terbaru ke semua produk (bisa dijadwalkan).
 
-## Deploy (Railway/VPS)
+## Deploy ke Railway
 
-Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-anda`, database, dan `ANTHROPIC_API_KEY` (opsional), lalu jalankan `php artisan migrate --force`, `php artisan db:seed --class=KnowledgeBaseSeeder --force` (hanya basis pengetahuan, tanpa akun demo), dan `php artisan storage:link`. Buat akun admin pertama lewat `php artisan tinker`:
+Project ini sudah dilengkapi `nixpacks.toml`, `railway.json`, dan `scripts/start.sh` di dalam folder `backend/`.
+
+1. **Root Directory**: Di pengaturan service Railway, atur **Root Directory** ke `backend`.
+2. **Database**: Tambahkan service **MySQL** (atau **PostgreSQL**) di project Railway dan hubungkan variabel koneksinya.
+3. **Environment Variables** (mengacu pada `.env.example`):
+   - `APP_ENV=production`
+   - `APP_DEBUG=false`
+   - `APP_KEY=` (generate dengan `php artisan key:generate --show`)
+   - `APP_URL=https://<domain-railway-anda>`
+   - `DB_CONNECTION=mysql` (atau `pgsql`) beserta `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+   - `FILESYSTEM_DISK=public`
+   - `SEED_ON_DEPLOY=true` (set `true` hanya untuk deploy pertama bila ingin memuat data demo + basis pengetahuan otomatis, lalu ubah kembali ke `false`)
+   - `ANTHROPIC_API_KEY=` *(opsional, kosongkan jika Pindai Kemasan memakai mode isi manual)*
+   - `ANTHROPIC_MODEL=claude-sonnet-5-5`
+4. **Storage Persisten (Volume)**: Pasang Railway Volume dengan mount path `/app/storage/app/public` agar gambar unggahan produk, artikel, dan pindai kemasan tidak hilang saat redeploy.
+5. **Seeding manual (alternatif tanpa `SEED_ON_DEPLOY`)**:
+   - Untuk basis pengetahuan + data demo (termasuk gambar demo dari `database/seeders/assets/`): `php artisan db:seed --force`
+   - Untuk basis pengetahuan saja (tanpa akun/produk demo): `php artisan db:seed --class=KnowledgeBaseSeeder --force`
+6. **Akun Admin Produksi**: Jika seeding tanpa `DemoSeeder`, buat akun admin lewat `php artisan tinker`:
 
 ```php
 App\Models\User::create(['name' => 'Admin', 'email' => 'admin@domain', 'password' => 'kata-sandi-kuat', 'role' => 'admin']);

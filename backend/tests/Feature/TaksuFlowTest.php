@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Herb;
 use App\Models\Practitioner;
 use App\Models\Product;
 use App\Models\User;
@@ -52,6 +53,10 @@ test('tamu dapat Cek Dulu produk luar platform dan produk masuk antrean kurasi',
 });
 
 test('alur UMKM: draf → ajukan (Cek Dulu otomatis) → admin catat NIE → tayang', function () {
+    if (! extension_loaded('gd')) {
+        $this->markTestSkipped('Ekstensi PHP gd belum aktif.');
+    }
+
     $umkmUser = User::where('email', 'umkm@taksuusada.id')->first();
     Sanctum::actingAs($umkmUser);
 
@@ -160,4 +165,71 @@ test('produk tayang yang masuk daftar ilegal ditangguhkan saat pemeriksaan ulang
     $this->postJson('/api/admin/reverify-all')->assertOk();
 
     expect($product->fresh()->status)->toBe('suspended');
+});
+
+test('URL media mengikuti host request aktif seperti 10.0.2.2:8000', function () {
+    $res = $this->getJson('http://10.0.2.2:8000/api/products')->assertOk();
+    $imageUrl = $res->json('data.0.image_url');
+
+    expect($imageUrl)->toStartWith('http://10.0.2.2:8000/storage/');
+});
+
+test('setiap tanaman di basis pengetahuan memiliki minimal satu artikel terkait', function () {
+    $herbs = Herb::all();
+    expect($herbs)->toHaveCount(13);
+
+    foreach ($herbs as $herb) {
+        expect($herb->articles()->published()->count())->toBeGreaterThanOrEqual(1);
+        $res = $this->getJson("/api/herbs/{$herb->slug}")->assertOk();
+        expect($res->json('data.articles'))->not->toBeEmpty();
+    }
+});
+
+test('admin dapat membuat dan memperbarui artikel lewat JSON tanpa gambar', function () {
+    $admin = User::where('email', 'admin@taksuusada.id')->first();
+    Sanctum::actingAs($admin);
+
+    $created = $this->postJson('/api/admin/kb/articles', [
+        'title' => 'Artikel Uji Tanpa Gambar',
+        'category' => 'Rimpang',
+        'summary' => 'Ringkasan uji.',
+        'is_published' => true,
+    ])->assertCreated()
+        ->assertJsonPath('data.image_url', null);
+
+    $id = $created->json('data.id');
+
+    $this->postJson("/api/admin/kb/articles/{$id}", [
+        'title' => 'Artikel Uji Diperbarui',
+        'summary' => 'Ringkasan baru.',
+        'is_published' => true,
+    ])->assertOk()
+        ->assertJsonPath('data.title', 'Artikel Uji Diperbarui')
+        ->assertJsonPath('data.image_url', null);
+});
+
+test('admin dapat mengunggah dan menghapus gambar artikel via multipart', function () {
+    if (! extension_loaded('gd')) {
+        $this->markTestSkipped('Ekstensi PHP gd belum aktif.');
+    }
+
+    $admin = User::where('email', 'admin@taksuusada.id')->first();
+    Sanctum::actingAs($admin);
+
+    $created = $this->post('/api/admin/kb/articles', [
+        'title' => 'Artikel Uji Dengan Gambar',
+        'category' => 'Daun',
+        'is_published' => '1',
+        'image' => UploadedFile::fake()->image('artikel.jpg'),
+    ], ['Accept' => 'application/json'])->assertCreated();
+
+    $id = $created->json('data.id');
+    expect($created->json('data.image_url'))->toContain('/storage/articles/');
+
+    $updated = $this->postJson("/api/admin/kb/articles/{$id}", [
+        'title' => 'Artikel Uji Tanpa Gambar Lagi',
+        'remove_image' => true,
+    ])->assertOk();
+
+    expect($updated->json('data.image_url'))->toBeNull();
 });

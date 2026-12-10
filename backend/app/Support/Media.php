@@ -17,7 +17,21 @@ final class Media
             return $path;
         }
 
-        return rtrim((string) config('app.url'), '/').'/storage/'.ltrim($path, '/');
+        $base = null;
+        if ((! app()->runningInConsole() || app()->runningUnitTests()) && app()->bound('request')) {
+            $req = request();
+            if ($req && $req->getHost() !== '') {
+                $base = $req->getSchemeAndHttpHost();
+            }
+        }
+        if (! $base) {
+            $base = (string) config('app.url');
+        }
+        if (app()->environment('production') && str_starts_with($base, 'http://')) {
+            $base = 'https://'.substr($base, 7);
+        }
+
+        return rtrim($base, '/').'/storage/'.ltrim($path, '/');
     }
 
     /** Kebalikan url(): "http://host/storage/products/a.jpg" → "products/a.jpg". */

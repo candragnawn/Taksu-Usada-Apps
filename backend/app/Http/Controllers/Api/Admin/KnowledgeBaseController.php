@@ -269,7 +269,8 @@ class KnowledgeBaseController extends Controller
                 'scientific_refs' => ['nullable'],
                 'safety_text' => ['nullable', 'string'],
                 'is_published' => ['nullable', 'boolean'],
-                'image' => ['nullable', 'image', 'max:4096'],
+                'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+                'remove_image' => ['nullable', 'boolean'],
             ]),
         };
 
@@ -292,9 +293,13 @@ class KnowledgeBaseController extends Controller
             if ($request->hasFile('image')) {
                 Media::delete($model?->image);
                 $data['image'] = Media::store($request->file('image'), 'articles');
+            } elseif (! empty($data['remove_image'])) {
+                Media::delete($model?->image);
+                $data['image'] = null;
             } else {
                 unset($data['image']);
             }
+            unset($data['remove_image']);
             $published = $data['is_published'] ?? $model?->is_published ?? true;
             if ($published && ! $model?->published_at) {
                 $data['published_at'] = now();

@@ -54,13 +54,14 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                 child: SizedBox(
                   height: 230,
                   width: double.infinity,
-                  child: a.strOrNull('image_url') != null
-                      ? NetImage(a.str('image_url'))
-                      : Image.asset(
-                          Img.article(herb.strOrNull('slug'), a.integer('id')),
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                        ),
+                  child: NetImage(
+                    a.strOrNull('image_url'),
+                    fallback: Image.asset(
+                      Img.article(herb.strOrNull('slug'), a.integer('id')),
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
                 ),
               ),
               Padding(

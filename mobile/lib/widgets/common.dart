@@ -138,21 +138,21 @@ class EmptyView extends StatelessWidget {
 }
 
 /// FutureBuilder dengan tampilan memuat, galat + coba lagi.
-class FutureView<T> extends StatelessWidget {
-  final Future<T> future;
-  final Widget Function(BuildContext context, T data) builder;
+class FutureView<D> extends StatelessWidget {
+  final Future<D> future;
+  final Widget Function(BuildContext context, D data) builder;
   final VoidCallback? onRetry;
 
   const FutureView({super.key, required this.future, required this.builder, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<T>(
+    return FutureBuilder<D>(
       future: future,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) return const LoadingView();
         if (snap.hasError) return ErrorView(error: snap.error!, onRetry: onRetry);
-        return builder(context, snap.data as T);
+        return builder(context, snap.data as D);
       },
     );
   }
@@ -197,18 +197,29 @@ class NetImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final double radius;
+  final Widget? fallback;
 
-  const NetImage(this.url, {super.key, this.width, this.height, this.fit = BoxFit.cover, this.radius = 0});
+  const NetImage(
+    this.url, {
+    super.key,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.radius = 0,
+    this.fallback,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = Container(
-      width: width,
-      height: height,
-      color: AppColors.mint,
-      alignment: Alignment.center,
-      child: const Icon(Icons.eco, color: AppColors.sage, size: 32),
-    );
+    final placeholder =
+        fallback ??
+        Container(
+          width: width,
+          height: height,
+          color: AppColors.mint,
+          alignment: Alignment.center,
+          child: const Icon(Icons.eco, color: AppColors.sage, size: 32),
+        );
     final child = (url == null || url!.isEmpty)
         ? placeholder
         : Image.network(
