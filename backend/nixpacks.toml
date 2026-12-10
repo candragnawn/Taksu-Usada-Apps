@@ -5,6 +5,8 @@ nixPkgs = [
   "php82Extensions.intl",
   "php82Extensions.pdo_mysql",
   "php82Extensions.pdo_pgsql",
+  "php82Extensions.pdo_sqlite",
+  "php82Extensions.sqlite3",
   "php82Extensions.mbstring",
   "php82Extensions.zip",
   "php82Extensions.exif",
