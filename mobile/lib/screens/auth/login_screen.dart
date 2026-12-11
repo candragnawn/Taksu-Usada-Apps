@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api.dart';
 import '../../core/assets.dart';
+import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../state/auth_state.dart';
 import '../../widgets/common.dart';
@@ -43,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _error = null);
     try {
       await context.read<AuthState>().login(_email.text, _password.text);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     }
@@ -91,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 10),
                         const Text(
-                          'Selamat datang kembali',
+                          AppConfig.adminPortal ? 'Portal Admin & Mitra' : 'Selamat datang kembali',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 22,
@@ -165,9 +166,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: () async {
                       final ok = await Navigator.of(context)
                           .push<bool>(MaterialPageRoute(builder: (_) => const RegisterScreen()));
-                      if (ok == true && context.mounted) Navigator.of(context).pop(true);
+                      if (ok == true && context.mounted && Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop(true);
+                      }
                     },
-                    child: const Text('Belum punya akun? Daftar'),
+                    child: const Text(
+                      AppConfig.adminPortal ? 'Belum punya akun mitra? Daftar UMKM / Praktisi' : 'Belum punya akun? Daftar',
+                    ),
                   ),
                 ],
               ),

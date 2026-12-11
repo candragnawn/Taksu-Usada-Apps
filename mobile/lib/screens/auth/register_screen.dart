@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api.dart';
 import '../../core/assets.dart';
+import '../../core/config.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../state/auth_state.dart';
@@ -32,7 +33,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ])
       k: TextEditingController(),
   };
-  String _role = 'user';
+  String _role = AppConfig.adminPortal ? 'umkm' : 'user';
   String _practitionerType = 'balian';
   ApiException? _error;
 
@@ -149,7 +150,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
                   segments: const [
-                    ButtonSegment(value: 'user', label: Text('Pengguna'), icon: Icon(Icons.person_outline)),
+                    if (!AppConfig.adminPortal)
+                      ButtonSegment(value: 'user', label: Text('Pengguna'), icon: Icon(Icons.person_outline)),
                     ButtonSegment(value: 'umkm', label: Text('UMKM'), icon: Icon(Icons.storefront_outlined)),
                     ButtonSegment(
                       value: 'practitioner',

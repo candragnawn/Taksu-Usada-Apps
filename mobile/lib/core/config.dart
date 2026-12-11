@@ -9,6 +9,9 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   static const String _fromEnv = String.fromEnvironment('API_BASE_URL');
 
+  /// Mode khusus web portal Admin/UMKM/Praktisi (tanpa beranda pembeli).
+  static const bool adminPortal = bool.fromEnvironment('ADMIN_PORTAL');
+
   static String get apiBaseUrl {
     if (_fromEnv.isNotEmpty) return _fromEnv;
     if (kIsWeb) return 'http://localhost:8000/api';
