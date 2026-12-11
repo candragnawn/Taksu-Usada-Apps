@@ -1,0 +1,9 @@
+{
+  "buildCommand": "tr -d '\\r' < scripts/vercel-build.sh | bash",
+  "outputDirectory": "mobile/build/web",
+  "installCommand": "echo 'Skipping npm install'",
+  "framework": null,
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
