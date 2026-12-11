@@ -89,14 +89,6 @@ class Img {
       case 'mengkudu':
       case 'sambiloto':
         return tekoHerbal;
-      case 'pegagan':
-      case 'kelor':
-        return apotekAlam;
-      case 'kayu-manis':
-      case 'bawang-putih':
-        return rempah;
-      case 'asam-jawa':
-        return loloh;
       default:
         return pool[index.abs() % pool.length];
     }

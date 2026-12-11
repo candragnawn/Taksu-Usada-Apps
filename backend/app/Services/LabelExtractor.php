@@ -3,8 +3,6 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -18,9 +16,11 @@ class LabelExtractor
         'claims', 'usage_instructions', 'warnings', 'expiry', 'batch',
     ];
 
+    public function __construct(private AiClient $ai) {}
+
     public function enabled(): bool
     {
-        return config('taksu.ai.driver') === 'anthropic' && ! empty(config('taksu.ai.api_key'));
+        return $this->ai->enabled();
     }
 
     /**
@@ -61,38 +61,18 @@ Kembalikan JSON valid saja (tanpa penjelasan) dengan struktur:
 Gunakan null untuk kolom yang tidak terbaca.
 PROMPT;
 
-        $response = Http::timeout((int) config('taksu.ai.timeout', 25))
-            ->withHeaders([
-                'x-api-key' => config('taksu.ai.api_key'),
-                'anthropic-version' => '2023-06-01',
-            ])
-            ->post(rtrim(config('taksu.ai.base_url'), '/').'/v1/messages', [
-                'model' => config('taksu.ai.model'),
-                'max_tokens' => 1500,
-                'messages' => [[
-                    'role' => 'user',
-                    'content' => [
-                        ['type' => 'image', 'source' => [
-                            'type' => 'base64',
-                            'media_type' => $mime,
-                            'data' => base64_encode((string) file_get_contents($image->getRealPath())),
-                        ]],
-                        ['type' => 'text', 'text' => $prompt],
-                    ],
-                ]],
-            ]);
+        $system = 'Anda adalah pembaca label kemasan obat bahan alam Indonesia yang teliti. Jawab hanya dengan JSON valid.';
 
-        if (! $response->successful()) {
-            Log::warning('LabelExtractor gagal', ['status' => $response->status(), 'body' => $response->body()]);
-            throw new RuntimeException('Pindai otomatis sedang tidak tersedia. Silakan isi data label secara manual.');
+        try {
+            $json = $this->ai->json($system, $prompt, [
+                'mime' => $mime,
+                'data' => base64_encode((string) file_get_contents($image->getRealPath())),
+            ]);
+        } catch (RuntimeException $e) {
+            throw new RuntimeException($e->getMessage().' Silakan isi data label secara manual.');
         }
 
-        $text = collect($response->json('content', []))
-            ->where('type', 'text')
-            ->pluck('text')
-            ->implode("\n");
-
-        return $this->parse($text);
+        return $this->parse((string) json_encode($json));
     }
 
     /** Mengurai jawaban model menjadi kolom yang aman dipakai. */

@@ -73,17 +73,18 @@ class DemoSeeder extends Seeder
             $profile = $profiles[$p['umkm_index']];
             $image = $p['image'] ?? null;
             $path = null;
-            $sourceImage = $image ? database_path('seeders/assets/'.$image) : null;
-            if ($sourceImage && is_file($sourceImage)) {
+            if ($image && is_file(database_path('data/images/'.$image))) {
                 $path = 'products/demo-'.$image;
                 if (! Storage::disk('public')->exists($path)) {
-                    Storage::disk('public')->put($path, file_get_contents($sourceImage));
+                    Storage::disk('public')->put($path, file_get_contents(database_path('data/images/'.$image)));
                 }
             }
 
             $data = $p;
             unset($data['umkm_index'], $data['category'], $data['image']);
 
+            // Idempotent: aman dijalankan ulang (mis. SEED_ON_DEPLOY=true saat redeploy)
+            // tanpa mereset status produk yang sudah ada.
             $existing = Product::where('umkm_profile_id', $profile->id)
                 ->where('name', $p['name'])
                 ->first();

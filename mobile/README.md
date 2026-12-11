@@ -43,20 +43,7 @@ Untuk HP fisik, pakai IP laptop di jaringan yang sama dan jalankan backend denga
 
 Panel admin nyaman dibuka di browser: `flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000/api`.
 
-Build rilis (prototype memakai signing debug bila `android/key.properties` belum dibuat):
-`flutter build apk --release --dart-define=API_BASE_URL=https://api.domain-anda/api`
-
-`android:usesCleartextTraffic="true"` hanya aktif di `android/app/src/debug/AndroidManifest.xml`, sehingga APK release hanya memakai HTTPS.
-
-Untuk signing rilis produksi (Play Store / distribusi resmi):
-1. Buat keystore: `keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
-2. Buat `mobile/android/key.properties` (jangan commit ke git):
-   ```properties
-   storePassword=<password>
-   keyPassword=<password>
-   keyAlias=upload
-   storeFile=upload-keystore.jks
-   ```
+Build rilis: `flutter build apk --release --dart-define=API_BASE_URL=https://api.domain-anda/api`. Untuk rilis yang memakai https, hapus `android:usesCleartextTraffic="true"` dari `AndroidManifest.xml`.
 
 ## Struktur
 

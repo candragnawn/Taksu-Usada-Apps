@@ -1,10 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/api.dart';
-import '../../core/assets.dart';
 import '../../core/json.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
@@ -39,7 +35,6 @@ class KbConfig {
   final List<KbField> fields;
   final String? info;
   final bool remoteHerbSelect;
-  final bool allowImageUpload;
 
   const KbConfig({
     required this.resource,
@@ -50,7 +45,6 @@ class KbConfig {
     required this.fields,
     this.info,
     this.remoteHerbSelect = false,
-    this.allowImageUpload = false,
   });
 }
 
@@ -194,7 +188,6 @@ class KbConfigs {
     subtitleOf: (j) => '${j.obj('herb').str('name')} · ${j.boolean('is_published', true) ? 'terbit' : 'draf'}',
     info: 'Artikel tiga lapis: literatur tradisional (dengan persetujuan & atribusi narasumber), rujukan ilmiah, dan catatan keamanan.',
     remoteHerbSelect: true,
-    allowImageUpload: true,
     fields: const [
       KbField('title', 'Judul', required: true),
       KbField('herb_id', 'Tanaman terkait', type: FieldType.select),
@@ -288,21 +281,6 @@ class _KbCrudScreenState extends State<KbCrudScreen> {
                   separatorBuilder: (_, __) => const SizedBox(height: 6),
                   itemBuilder: (context, i) => Card(
                     child: ListTile(
-                      leading: cfg.allowImageUpload
-                          ? NetImage(
-                              items[i].strOrNull('image_url'),
-                              width: 52,
-                              height: 52,
-                              radius: 8,
-                              fallback: Image.asset(
-                                Img.article(items[i].obj('herb').strOrNull('slug'), i),
-                                width: 52,
-                                height: 52,
-                                fit: BoxFit.cover,
-                                excludeFromSemantics: true,
-                              ),
-                            )
-                          : null,
                       title: Text(cfg.titleOf(items[i])),
                       subtitle: Text(cfg.subtitleOf(items[i]), maxLines: 2, overflow: TextOverflow.ellipsis),
                       trailing: const Icon(Icons.edit_outlined),
@@ -339,10 +317,6 @@ class _KbFormScreenState extends State<KbFormScreen> {
   final Map<String, TextEditingController> _text = {};
   final Map<String, dynamic> _values = {};
   Map<String, String> _herbOptions = {};
-  String? _existingImageUrl;
-  XFile? _pickedImage;
-  Uint8List? _pickedBytes;
-  bool _removeImage = false;
   ApiException? _error;
 
   bool get _editing => widget.item != null;
@@ -351,7 +325,6 @@ class _KbFormScreenState extends State<KbFormScreen> {
   void initState() {
     super.initState();
     final item = widget.item ?? widget.prefill;
-    _existingImageUrl = widget.item?.strOrNull('image_url');
     for (final f in widget.config.fields) {
       switch (f.type) {
         case FieldType.text:
@@ -426,119 +399,12 @@ class _KbFormScreenState extends State<KbFormScreen> {
     return data;
   }
 
-  Future<void> _pickImage(ImageSource source) async {
-    try {
-      final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 85);
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      setState(() {
-        _pickedImage = file;
-        _pickedBytes = bytes;
-        _removeImage = false;
-      });
-    } catch (_) {
-      if (mounted) showSnack(context, 'Kamera/galeri tidak dapat dibuka.', error: true);
-    }
-  }
-
-  void _clearImage() {
-    setState(() {
-      _pickedImage = null;
-      _pickedBytes = null;
-      _existingImageUrl = null;
-      _removeImage = true;
-    });
-  }
-
-  Widget _buildImagePicker() {
-    final hasImage = _pickedBytes != null || (_existingImageUrl != null && _existingImageUrl!.isNotEmpty);
-    final herbSlug = widget.item?.obj('herb').strOrNull('slug');
-    final imageErr = _error?.fieldError('image');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text('Gambar artikel (opsional)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            height: 170,
-            color: AppColors.mint,
-            child: _pickedBytes != null
-                ? Image.memory(_pickedBytes!, fit: BoxFit.cover, width: double.infinity)
-                : (_existingImageUrl != null && _existingImageUrl!.isNotEmpty
-                    ? NetImage(
-                        _existingImageUrl,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        fallback: Image.asset(
-                          Img.article(herbSlug, widget.item?.integer('id') ?? 0),
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          excludeFromSemantics: true,
-                        ),
-                      )
-                    : Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.image_outlined, size: 36, color: AppColors.sage),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Belum ada gambar unggahan (memakai gambar cadangan lokal)',
-                              style: T.caption,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      )),
-          ),
-        ),
-        if (imageErr != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(imageErr, style: const TextStyle(color: AppColors.danger, fontSize: 12)),
-          ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => _pickImage(ImageSource.gallery),
-              icon: const Icon(Icons.photo_library_outlined, size: 18),
-              label: const Text('Galeri'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _pickImage(ImageSource.camera),
-              icon: const Icon(Icons.photo_camera_outlined, size: 18),
-              label: const Text('Kamera'),
-            ),
-            if (hasImage)
-              TextButton.icon(
-                onPressed: _clearImage,
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.danger),
-                label: const Text('Hapus gambar', style: TextStyle(color: AppColors.danger)),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _error = null);
     final path = '/admin/kb/${widget.config.resource}${_editing ? '/${widget.item!.integer('id')}' : ''}';
-    final payload = _payload();
-    if (widget.config.allowImageUpload && _removeImage && _editing && _pickedImage == null) {
-      payload['remove_image'] = true;
-    }
     try {
-      final res = _pickedImage != null
-          ? await api.multipart(path, payload, files: [UploadFile('image', _pickedImage!)])
-          : await api.post(path, payload);
+      final res = await api.post(path, _payload());
       if (!mounted) return;
       showSnack(context, res.message);
       Navigator.pop(context, true);
@@ -643,10 +509,6 @@ class _KbFormScreenState extends State<KbFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (widget.config.allowImageUpload) ...[
-              _buildImagePicker(),
-              const SizedBox(height: 16),
-            ],
             for (final f in widget.config.fields)
               Padding(padding: const EdgeInsets.only(bottom: 12), child: _buildField(f)),
             if (_error != null) ...[

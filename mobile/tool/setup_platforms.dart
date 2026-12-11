@@ -28,19 +28,12 @@ void _android() {
   if (!xml.contains('android.permission.CAMERA')) {
     xml = xml.replaceFirstMapped(RegExp(r'<manifest[^>]*>'), (m) => '${m[0]}\n    $camera');
   }
-  xml = xml.replaceFirst(RegExp(r'\s*android:usesCleartextTraffic="true"'), '');
-  xml = xml.replaceFirst('android:label="taksu_usada"', 'android:label="Taksu Usada"');
-  file.writeAsStringSync(xml);
-
-  final debugFile = File('android/app/src/debug/AndroidManifest.xml');
-  if (debugFile.existsSync()) {
-    var debugXml = debugFile.readAsStringSync();
-    if (!debugXml.contains('usesCleartextTraffic')) {
-      debugXml = debugXml.replaceFirst('</manifest>', '    <application android:usesCleartextTraffic="true" />\n</manifest>');
-      debugFile.writeAsStringSync(debugXml);
-    }
+  if (!xml.contains('usesCleartextTraffic')) {
+    // Mengizinkan http:// saat pengembangan lokal. Hapus untuk rilis yang memakai https.
+    xml = xml.replaceFirst('<application', '<application\n        android:usesCleartextTraffic="true"');
   }
-  stdout.writeln('Android: izin INTERNET, CAMERA, label, dan cleartext (debug saja) diterapkan.');
+  file.writeAsStringSync(xml);
+  stdout.writeln('Android: izin INTERNET, CAMERA, dan cleartext (pengembangan) ditambahkan.');
 }
 
 void _ios() {

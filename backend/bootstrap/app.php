@@ -19,10 +19,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Railway/reverse proxy: percayai X-Forwarded-* agar skema https & host terdeteksi benar.
         $middleware->trustProxies(at: '*');
 
         $middleware->alias([
             'role' => EnsureRole::class,
+        ]);
+        $middleware->append([
+            \Illuminate\Http\Middleware\HandleCors::class,
+            \App\Http\Middleware\CorsForStorage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

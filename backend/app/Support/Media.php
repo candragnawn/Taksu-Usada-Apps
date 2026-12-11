@@ -17,6 +17,8 @@ final class Media
             return $path;
         }
 
+        // Saat request HTTP, pakai host dari request (cocok untuk domain Railway / IP LAN);
+        // dari CLI/seeder fallback ke APP_URL. Di production paksa https.
         $base = null;
         if ((! app()->runningInConsole() || app()->runningUnitTests()) && app()->bound('request')) {
             $req = request();
@@ -31,7 +33,7 @@ final class Media
             $base = 'https://'.substr($base, 7);
         }
 
-        return rtrim($base, '/').'/storage/'.ltrim($path, '/');
+        return rtrim($base, '/').'/api/files/'.ltrim($path, '/');
     }
 
     /** Kebalikan url(): "http://host/storage/products/a.jpg" → "products/a.jpg". */
